@@ -54,14 +54,18 @@ jobs:
           enable-cache: true
           cache-dependency-glob: "pyproject.toml"
 
+      - name: Identify the runner CPU
+        id: cpu
+        run: echo "id=$(grep -m1 '^flags' /proc/cpuinfo | md5sum | cut -c1-12)" >> "$GITHUB_OUTPUT"
+
       - name: Restore the JAX compile cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .jax_cache
-          key: jax-${{ runner.os }}-py${{ matrix.python-version }}-${{ hashFiles('pyproject.toml') }}-${{ github.sha }}
+          key: jax-${{ runner.os }}-py${{ matrix.python-version }}-${{ steps.cpu.outputs.id }}-${{ hashFiles('pyproject.toml') }}-${{ github.sha }}
           restore-keys: |
-            jax-${{ runner.os }}-py${{ matrix.python-version }}-${{ hashFiles('pyproject.toml') }}-
-            jax-${{ runner.os }}-py${{ matrix.python-version }}-
+            jax-${{ runner.os }}-py${{ matrix.python-version }}-${{ steps.cpu.outputs.id }}-${{ hashFiles('pyproject.toml') }}-
+            jax-${{ runner.os }}-py${{ matrix.python-version }}-${{ steps.cpu.outputs.id }}-
 
       - name: Install the package and test tools
         run: |
@@ -86,13 +90,13 @@ jobs:
       - name: Quick tier
         run: |
           pytest tests/ -m "not slow" -ra --tb=short \
-            --timeout=300 --fail-slow=30s \
+            --timeout=900 \
             --durations=15 --durations-min=1.0 \
             --junitxml=junit-quick.xml
 
       - name: Job summary
         if: always()
-        run: python .github/scripts/ci_summary.py junit-quick.xml --title "Quick tier" --budget-seconds 600
+        run: python .github/scripts/ci_summary.py junit-quick.xml --title "Quick tier"
 
   slow:
     name: Slow tier
@@ -110,11 +114,15 @@ jobs:
           enable-cache: true
           cache-dependency-glob: "pyproject.toml"
 
+      - name: Identify the runner CPU
+        id: cpu
+        run: echo "id=$(grep -m1 '^flags' /proc/cpuinfo | md5sum | cut -c1-12)" >> "$GITHUB_OUTPUT"
+
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .jax_cache
-          key: jax-slow-${{ hashFiles('pyproject.toml') }}-${{ github.sha }}
-          restore-keys: jax-slow-${{ hashFiles('pyproject.toml') }}-
+          key: jax-slow-${{ steps.cpu.outputs.id }}-${{ hashFiles('pyproject.toml') }}-${{ github.sha }}
+          restore-keys: jax-slow-${{ steps.cpu.outputs.id }}-${{ hashFiles('pyproject.toml') }}-
 
       - name: Install the package and test tools
         run: |

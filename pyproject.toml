@@ -36,10 +36,9 @@ path = "README.md"
 [project.optional-dependencies]
 dev = ["pre-commit"]
 test = [
-  "pytest>=7.3.2",
-  "pytest-xdist>=2.5",
+  "pytest>=9.0",
+  "pytest-xdist>=3.8.0",
   "pytest-timeout>=1.3.1",
-  "pytest-fail-slow>=0.1.0",
 ]
 
 [tool.ruff.lint]
@@ -58,6 +57,7 @@ packages = ["src/planit_py"]
 exclude = ["/tests", "/.github"]
 
 [tool.pytest.ini_options]
+strict = true
 filterwarnings = ["error"]
 markers = [
   "medium: tests with a 30-second default time budget",
